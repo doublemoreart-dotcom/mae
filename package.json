@@ -1,0 +1,26 @@
+{
+  "name": "angel-cards-site",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "sync:data": "node scripts/generate-local-csv.mjs",
+    "build:standalone": "node scripts/generate-standalone.mjs",
+    "dev": "vite --host 127.0.0.1",
+    "build": "npm run sync:data && npm run build:standalone && vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "test": "npm run sync:data && npm run build:standalone && node --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "@emotion/react": "^11.14.0",
+    "@emotion/styled": "^11.14.1",
+    "@fontsource/roboto": "^5.2.10",
+    "@mui/icons-material": "^9.0.1",
+    "@mui/material": "^9.0.1",
+    "@vitejs/plugin-react": "^6.0.2",
+    "jsdom": "^29.1.1",
+    "react": "^19.2.7",
+    "react-dom": "^19.2.7",
+    "vite": "^8.0.16"
+  }
+}
