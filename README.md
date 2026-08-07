@@ -1,6 +1,6 @@
 # 本機天使牌靜態網站
 
-這是一個本機優先、零後端的單頁靜態網站，用來查找天使牌資料、查看每張卡的詳情，並提供隨機抽牌入口。卡牌內容以 `data/sample-cards.csv` 為主，打包時會同步內嵌到前端，因此正式版可直接從本機 `dist/index.html` 開啟。
+這是一個本機優先、零後端的單頁靜態網站，用來查找天使牌資料、查看每張卡的詳情，並提供隨機抽牌入口。卡牌內容以 `data/sample-cards.csv` 為主，打包時會同步內嵌到純 HTML，因此可直接從本機開啟，不需要啟動伺服器。
 
 `data/sample-cards.csv` 已放入 Archangel Oracle Cards 的 45 張完整牌名與大天使對應，牌義內容採原創改寫，不逐字搬運參考頁或手冊文字。
 
@@ -14,36 +14,73 @@
 
 ## 開啟方式
 
-現在網站使用 React、Vite 與 Material UI。第一次使用請先安裝依賴：
+平常預覽請直接開啟：
+
+```text
+angel-cards-site/standalone.html
+```
+
+部署到 GitHub Pages 時會使用同內容的：
+
+```text
+angel-cards-site/index.html
+```
+
+若要重新產生 `standalone.html` 與 `index.html`：
 
 ```bash
 cd angel-cards-site
-npm install
+npm run build:standalone
 ```
 
-產生本機靜態版：
+## 日常更新流程
+
+最常用流程：
+
+1. 編輯 `data/sample-cards.csv` 或 `scripts/generate-standalone.mjs`。
+2. 確認本機畫面：
 
 ```bash
-npm run build
+npm test
 ```
 
-打包後會輸出到 `dist/`。一般使用時直接開啟：
-
-```text
-angel-cards-site/dist/index.html
-```
-
-開發預覽才需要啟動 dev server：
+3. 推送來源版與部署版：
 
 ```bash
-npm run dev
+npm run publish -- "Update angel card content"
 ```
 
-然後開啟：
+`npm run publish` 會依序執行：
+
+- `npm test`
+- 若有變更，建立 source commit
+- 推送完整本機來源到 GitHub `source` 分支
+- 從 `angel-cards-site/` 建立部署樹
+- 推送純網站根目錄到 GitHub `main` 分支
+
+部署網址：
 
 ```text
-http://127.0.0.1:5173
+https://doublemoreart-dotcom.github.io/mae/
+https://dinopeng.com/mae/
 ```
+
+若只想本機重建，不推 Git：
+
+```bash
+npm run build:standalone
+```
+
+## 更新本機資料
+
+1. 編輯 `data/sample-cards.csv`。
+2. 執行：
+
+```bash
+npm test
+```
+
+`npm test` 會同步 CSV、重建 `standalone.html` 與 `index.html`，並檢查資料、搜尋、分類、hash 連結與純 HTML 輸出。
 
 ## 連接 Google Sheet
 
@@ -56,7 +93,7 @@ id,name,angel,subtitle,keywords,category,message,detail,guidance,affirmation,ima
 2. 在 Google Sheet 選擇「檔案」→「共用」→「發布到網路」。
 3. 發布格式選 CSV。
 4. 複製 CSV 連結。
-5. 打開 `index.html`，找到：
+5. 打開 `scripts/generate-standalone.mjs` 或前端資料載入設定，找到：
 
 ```js
 const GOOGLE_SHEET_CSV_URL = "";
@@ -66,26 +103,9 @@ const GOOGLE_SHEET_CSV_URL = "";
 
 預設網站直接使用本機內建資料，不會呼叫 Google Sheet。若填入 `GOOGLE_SHEET_CSV_URL`，網站會先嘗試讀取 Google Sheet CSV；若失敗，會自動改用本機內建資料。
 
-## 更新本機資料
-
-1. 編輯 `data/sample-cards.csv`。
-2. 執行：
-
-```bash
-npm run sync:data
-```
-
-3. 若要更新正式本機版，再執行：
-
-```bash
-npm run build
-```
-
-`sync:data` 會把 CSV 同步成 `src/localCardsCsv.js`，確保沒有本機伺服器時也能顯示完整卡庫。
-
 ## 圖片管理
 
-- 原始開發圖片建議放在 `public/assets/cards/`，打包後會輸出到 `dist/assets/cards/`。
+- 原始圖片建議放在 `assets/cards/` 或 `public/assets/cards/`。
 - CSV 的 `image` 欄位填相對路徑，例如 `assets/cards/prosperity.jpg`。
 - 若圖片不存在或欄位空白，網站會顯示 `assets/placeholder-card.svg`。
 - 建議圖片比例接近直式牌卡，例如 720 x 1040。
