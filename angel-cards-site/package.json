@@ -9,6 +9,7 @@
     "dev": "vite --host 127.0.0.1",
     "build": "npm run sync:data && npm run build:standalone && vite build",
     "preview": "vite preview --host 127.0.0.1",
+    "publish": "node scripts/publish.mjs",
     "test": "npm run sync:data && npm run build:standalone && node --test tests/*.test.mjs"
   },
   "dependencies": {
