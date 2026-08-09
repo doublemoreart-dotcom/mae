@@ -37,7 +37,7 @@ npm run build:standalone
 
 最常用流程：
 
-1. 編輯 `data/sample-cards.csv` 或 `scripts/generate-standalone.mjs`。
+1. 編輯 `data/sample-cards.csv`、`scripts/generate-standalone.mjs` 或主視覺資產。
 2. 確認本機畫面：
 
 ```bash
@@ -71,6 +71,14 @@ https://dinopeng.com/mae/
 npm run build:standalone
 ```
 
+若需要重新補齊英文欄位與產生 45 張 SVG 主視覺：
+
+```bash
+npm run enrich:data
+```
+
+`enrich:data` 會更新 `data/sample-cards.csv` 的英文欄位，並重新產生 `assets/card-visuals/*.svg`。
+
 ## 更新本機資料
 
 1. 編輯 `data/sample-cards.csv`。
@@ -87,7 +95,7 @@ npm test
 1. 建立 Google Sheet，第一列使用以下欄位：
 
 ```text
-id,name,angel,subtitle,keywords,category,message,detail,guidance,affirmation,image,sort_order,is_active
+id,name,name_en,angel,angel_en,subtitle,subtitle_en,keywords,keywords_en,category,category_en,message,message_en,detail,detail_en,guidance,guidance_en,affirmation,affirmation_en,image,hero_image,sort_order,is_active
 ```
 
 2. 在 Google Sheet 選擇「檔案」→「共用」→「發布到網路」。
@@ -107,6 +115,7 @@ const GOOGLE_SHEET_CSV_URL = "";
 
 - 原始圖片建議放在 `assets/cards/` 或 `public/assets/cards/`。
 - CSV 的 `image` 欄位填相對路徑，例如 `assets/cards/prosperity.jpg`。
+- 詳情頁主視覺使用 `hero_image` 欄位，例如 `assets/card-visuals/prosperity.svg`。
 - 若圖片不存在或欄位空白，網站會顯示 `assets/placeholder-card.svg`。
 - 建議圖片比例接近直式牌卡，例如 720 x 1040。
 
@@ -114,17 +123,34 @@ const GOOGLE_SHEET_CSV_URL = "";
 
 - `id`：唯一代碼，用於分享連結，例如 `#card=prosperity`。
 - `name`：牌名。
+- `name_en`：英文牌名。
 - `angel`：對應天使。
+- `angel_en`：英文天使名稱。
 - `subtitle`：短句或牌面主題。
+- `subtitle_en`：英文短句或牌面主題。
 - `keywords`：逗號分隔關鍵字。
+- `keywords_en`：英文逗號分隔關鍵字。
 - `category`：分類，例如愛、豐盛、健康、直覺、行動。
+- `category_en`：英文分類。
 - `message`：牌卡主要訊息。
+- `message_en`：英文主要訊息。
 - `detail`：完整解釋。
+- `detail_en`：英文完整解釋。
 - `guidance`：可行動建議。
+- `guidance_en`：英文可行動建議。
 - `affirmation`：肯定語。
+- `affirmation_en`：英文肯定語。
 - `image`：本機圖片路徑。
+- `hero_image`：詳情頁主視覺路徑；列表仍使用 `image`。
 - `sort_order`：排序數字。
 - `is_active`：填 `TRUE` 才會顯示與被抽到。
+
+## 語言切換
+
+- 頁面右上角提供 `中文 / EN` 切換。
+- 使用者選擇會存在瀏覽器 `localStorage`。
+- 列表、搜尋、分類、詳情文字都會跟著切換。
+- 搜尋會同時比對目前語言與另一語言，因此英文模式仍可搜中文，中文模式也可搜英文。
 
 ## 測試
 
