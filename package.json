@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "enrich:data": "node scripts/enrich-card-data.mjs",
     "sync:data": "node scripts/generate-local-csv.mjs",
     "build:standalone": "node scripts/generate-standalone.mjs",
     "dev": "vite --host 127.0.0.1",

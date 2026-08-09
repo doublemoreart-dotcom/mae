@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import test from "node:test";
 import {
   cardIdFromHash,
   filterCards,
+  getCardText,
   loadCards,
   loadLocalCards,
   normalizeCards,
@@ -98,6 +99,8 @@ test("normalizeCards keeps active cards, fills defaults, and sorts by sort_order
   assert.equal(cards[1].id, "second");
   assert.equal(cards[1].image, "assets/placeholder-card.svg");
   assert.deepEqual(cards[0].keywordList, ["豐盛", "行動"]);
+  assert.equal(cards[0].heroImage, "assets/cards/first.jpg");
+  assert.equal(getCardText(cards[0], "en").name, "First Card");
 });
 
 test("filterCards searches card fields and applies category", () => {
@@ -105,10 +108,15 @@ test("filterCards searches card fields and applies category", () => {
     {
       id: "abundance",
       name: "富足",
+      name_en: "Prosperity",
       angel: "大天使亞列爾",
+      angel_en: "Archangel Ariel",
       keywords: "豐盛, 機會",
+      keywords_en: "abundance, opportunity",
       category: "豐盛",
+      category_en: "Abundance",
       message: "張開雙臂接受支持",
+      message_en: "Open your arms to support",
       is_active: "TRUE"
     },
     {
@@ -123,6 +131,7 @@ test("filterCards searches card fields and applies category", () => {
   ]);
 
   assert.deepEqual(filterCards(cards, "亞列爾", "all").map((card) => card.id), ["abundance"]);
+  assert.deepEqual(filterCards(cards, "Ariel", "all", "en").map((card) => card.id), ["abundance"]);
   assert.deepEqual(filterCards(cards, "支持", "豐盛").map((card) => card.id), ["abundance"]);
   assert.deepEqual(filterCards(cards, "", "健康").map((card) => card.id), ["healing"]);
 });
@@ -152,9 +161,24 @@ test("sample CSV contains the complete 45-card Archangel Oracle set and no inact
   assert.deepEqual(cards.map((card) => card.id), FULL_ARCHANGEL_CARD_IDS);
 
   assert.equal(cards.find((card) => card.id === "prosperity").angel, "大天使亞列爾");
+  assert.equal(getCardText(cards.find((card) => card.id === "prosperity"), "en").name, "Prosperity");
+  assert.equal(getCardText(cards.find((card) => card.id === "prosperity"), "en").angel, "Archangel Ariel");
+  assert.equal(cards.find((card) => card.id === "prosperity").heroImage, "assets/card-visuals/prosperity.svg");
   assert.equal(cards.find((card) => card.id === "sensitivity").angel, "大天使漢尼爾");
   assert.equal(cards.find((card) => card.id === "prioritize").angel, "大天使麥達昶");
   assert.equal(cards.find((card) => card.id === "take-back-your-power").angel, "大天使拉結爾");
+});
+
+test("generated card visuals exist for every active card", async () => {
+  const csv = await readFile(new URL("../data/sample-cards.csv", import.meta.url), "utf8");
+  const cards = normalizeCards(parseCsv(csv));
+  const visuals = await readdir(new URL("../assets/card-visuals/", import.meta.url));
+
+  assert.equal(visuals.filter((file) => file.endsWith(".svg")).length, 45);
+  for (const card of cards) {
+    const filename = card.heroImage.replace("assets/card-visuals/", "");
+    assert.equal(visuals.includes(filename), true);
+  }
 });
 
 test("generated local CSV module stays synchronized with sample CSV", async () => {
@@ -216,6 +240,13 @@ test("standalone HTML is a pure local page with embedded card data", async () =>
   assert.equal(html.includes('aria-multiselectable="true"'), true);
   assert.equal(html.includes("multi-arrow"), true);
   assert.equal(html.includes("state.selectedCategories"), true);
+  assert.equal(html.includes("language-toggle"), true);
+  assert.equal(html.includes('data-language="en"'), true);
+  assert.equal(html.includes("UI_TEXT"), true);
+  assert.equal(html.includes("setLanguage"), true);
+  assert.equal(html.includes("localStorage.setItem(\"angelCardsLanguage\""), true);
+  assert.equal(html.includes("Angel Card Library"), true);
+  assert.equal(html.includes("Draw a card"), true);
   assert.equal(html.includes('id="clearButton"'), false);
   assert.equal(html.includes("隨機抽一張"), true);
   assert.equal(html.includes("洗牌／抽牌"), false);
@@ -248,11 +279,13 @@ test("standalone HTML is a pure local page with embedded card data", async () =>
   assert.match(html, /\.modal-image \{[\s\S]*?height: auto;/);
   assert.equal(html.includes("card-image-meta"), true);
   assert.equal(html.includes("modalImageMeta"), true);
-  assert.equal(html.includes('card.angel + " · " + card.category'), true);
-  assert.equal(html.includes('button.setAttribute("aria-label", card.name + "，" + cardMeta)'), true);
+  assert.equal(html.includes("card.heroImage"), true);
+  assert.equal(html.includes("getCardText(card)"), true);
+  assert.equal(html.includes('text.angel + " · " + text.category'), true);
+  assert.equal(html.includes('button.setAttribute("aria-label", text.name + "，" + cardMeta)'), true);
   assert.equal(html.includes("'<div class=\"card-body\">'"), true);
   assert.equal(html.includes("'<h3 class=\"card-title\">'"), true);
-  assert.equal(html.includes("card.keywordList.slice(0, 3)"), true);
+  assert.equal(html.includes("text.keywordList.slice(0, 3)"), true);
   assert.equal(html.includes("card-angel"), false);
   assert.equal(html.includes("left: 50%"), true);
   assert.equal(html.includes("top: 50%"), true);
