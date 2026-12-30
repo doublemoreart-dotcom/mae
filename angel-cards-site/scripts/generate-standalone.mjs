@@ -92,6 +92,32 @@ const html = String.raw`<!doctype html>
       flex-wrap: wrap;
     }
 
+    .language-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 4px;
+      background: rgba(255, 250, 240, .78);
+    }
+
+    .language-button {
+      min-height: 30px;
+      border: 0;
+      border-radius: 999px;
+      padding: 5px 10px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+      transition: background .16s ease, color .16s ease;
+    }
+
+    .language-button.active {
+      background: var(--olive);
+      color: #fff;
+    }
+
     .pill {
       min-height: 34px;
       display: inline-flex;
@@ -841,27 +867,31 @@ const html = String.raw`<!doctype html>
   <header class="topbar" id="topbar">
     <div class="topbar-inner">
       <div>
-        <h1>天使牌卡庫</h1>
-        <p class="subtitle">Oatmeal-inspired local oracle library.</p>
+        <h1 id="siteTitle">天使牌卡庫</h1>
+        <p class="subtitle" id="siteSubtitle">Oatmeal-inspired local oracle library.</p>
       </div>
       <div class="actions">
+        <div class="language-toggle" role="group" aria-label="Language">
+          <button class="language-button active" data-language="zh" type="button">中文</button>
+          <button class="language-button" data-language="en" type="button">EN</button>
+        </div>
         <button class="button" id="drawButton" type="button">隨機抽一張</button>
       </div>
     </div>
   </header>
 
   <main>
-    <section class="hero" aria-label="天使牌卡庫介紹">
+    <section class="hero" id="heroSection" aria-label="天使牌卡庫介紹">
       <div class="hero-copy">
-        <p class="eyebrow">Local oracle archive</p>
-        <h2 class="hero-title">一套溫柔、可離線使用的天使牌查找工具。</h2>
-        <p class="hero-text">依照當下感受搜尋、篩選或抽一張牌，查看每張卡的完整指引。</p>
+        <p class="eyebrow" id="heroEyebrow">Local oracle archive</p>
+        <h2 class="hero-title" id="heroTitle">一套溫柔、可離線使用的天使牌查找工具。</h2>
+        <p class="hero-text" id="heroText">依照當下感受搜尋、篩選或抽一張牌，查看每張卡的完整指引。</p>
       </div>
     </section>
 
-    <section class="toolbar" aria-label="卡牌查找工具">
+    <section class="toolbar" id="toolbarSection" aria-label="卡牌查找工具">
       <label class="field">
-        搜尋
+        <span id="searchLabel">搜尋</span>
         <input id="searchInput" type="search" placeholder="例：排名、天使、關鍵字、訊息">
       </label>
       <div class="multi-select" id="categoryMultiSelect">
@@ -878,7 +908,7 @@ const html = String.raw`<!doctype html>
 
     <section>
       <div class="heading">
-        <h2>全部卡牌</h2>
+        <h2 id="allCardsTitle">全部卡牌</h2>
         <span class="count" id="resultCount">0 張</span>
       </div>
       <div class="grid" id="cardGrid"></div>
@@ -921,10 +951,65 @@ const html = String.raw`<!doctype html>
       "raphael-healing": "healthy-lifestyle",
       "metatron-children": "indigo-and-crystal-children"
     };
+    const UI_TEXT = {
+      zh: {
+        htmlLang: "zh-Hant",
+        documentTitle: "天使牌卡庫｜純本機版",
+        siteTitle: "天使牌卡庫",
+        siteSubtitle: "Oatmeal-inspired local oracle library.",
+        heroLabel: "天使牌卡庫介紹",
+        heroEyebrow: "Local oracle archive",
+        heroTitle: "一套溫柔、可離線使用的天使牌查找工具。",
+        heroText: "依照當下感受搜尋、篩選或抽一張牌，查看每張卡的完整指引。",
+        toolbarLabel: "卡牌查找工具",
+        search: "搜尋",
+        searchPlaceholder: "例：排名、天使、關鍵字、訊息",
+        category: "分類",
+        allCategories: "全部分類",
+        allCards: "全部卡牌",
+        countSuffix: " 張",
+        empty: "找不到符合條件的卡牌。",
+        draw: "隨機抽一張",
+        drawAgain: "再抽一張",
+        close: "關閉詳情",
+        sections: {
+          message: "主要訊息",
+          detail: "詳細解釋",
+          guidance: "今日指引"
+        }
+      },
+      en: {
+        htmlLang: "en",
+        documentTitle: "Angel Card Library | Local Edition",
+        siteTitle: "Angel Card Library",
+        siteSubtitle: "Oatmeal-inspired local oracle library.",
+        heroLabel: "Angel card library introduction",
+        heroEyebrow: "Local oracle archive",
+        heroTitle: "A gentle offline angel-card lookup tool.",
+        heroText: "Search, filter, draw a card, and read the full guidance for each card.",
+        toolbarLabel: "Card lookup tools",
+        search: "Search",
+        searchPlaceholder: "e.g. name, angel, keyword, message",
+        category: "Category",
+        allCategories: "All categories",
+        allCards: "All cards",
+        countSuffix: " cards",
+        empty: "No matching cards found.",
+        draw: "Draw a card",
+        drawAgain: "Draw again",
+        close: "Close details",
+        sections: {
+          message: "Main Message",
+          detail: "Full Interpretation",
+          guidance: "Today's Guidance"
+        }
+      }
+    };
 
     const state = {
       cards: [],
       filtered: [],
+      language: localStorage.getItem("angelCardsLanguage") === "en" ? "en" : "zh",
       selectedCategories: new Set(),
       selected: null
     };
@@ -935,11 +1020,13 @@ const html = String.raw`<!doctype html>
       cardGrid: document.querySelector("#cardGrid"),
       categoryButton: document.querySelector("#categoryButton"),
       categoryButtonText: document.querySelector("#categoryButtonText"),
+      categoryLabel: document.querySelector("#categoryLabel"),
       categoryMenu: document.querySelector("#categoryMenu"),
       categoryMultiSelect: document.querySelector("#categoryMultiSelect"),
       closeButton: document.querySelector("#closeButton"),
       detailModal: document.querySelector("#detailModal"),
       drawButton: document.querySelector("#drawButton"),
+      allCardsTitle: document.querySelector("#allCardsTitle"),
       modalBody: document.querySelector("#modalBody"),
       modalDrawButton: document.querySelector("#modalDrawButton"),
       modalImage: document.querySelector("#modalImage"),
@@ -947,8 +1034,17 @@ const html = String.raw`<!doctype html>
       modalKicker: document.querySelector("#modalKicker"),
       modalSubtitle: document.querySelector("#modalSubtitle"),
       modalTitle: document.querySelector("#modalTitle"),
+      heroEyebrow: document.querySelector("#heroEyebrow"),
+      heroSection: document.querySelector("#heroSection"),
+      heroText: document.querySelector("#heroText"),
+      heroTitle: document.querySelector("#heroTitle"),
+      languageButtons: document.querySelectorAll("[data-language]"),
       resultCount: document.querySelector("#resultCount"),
-      searchInput: document.querySelector("#searchInput")
+      searchInput: document.querySelector("#searchInput"),
+      searchLabel: document.querySelector("#searchLabel"),
+      siteSubtitle: document.querySelector("#siteSubtitle"),
+      siteTitle: document.querySelector("#siteTitle"),
+      toolbarSection: document.querySelector("#toolbarSection")
     };
 
     function syncStickyOffset() {
@@ -1018,6 +1114,10 @@ const html = String.raw`<!doctype html>
             .split(",")
             .map((keyword) => keyword.trim())
             .filter(Boolean);
+          const keywordListEn = String(row.keywords_en || row.keywords || "")
+            .split(",")
+            .map((keyword) => keyword.trim())
+            .filter(Boolean);
           const sortOrder = Number.parseFloat(row.sort_order);
 
           return {
@@ -1033,6 +1133,33 @@ const html = String.raw`<!doctype html>
             guidance: row.guidance || "",
             affirmation: row.affirmation || "",
             image: row.image || PLACEHOLDER_IMAGE,
+            heroImage: row.hero_image || row.image || PLACEHOLDER_IMAGE,
+            translations: {
+              zh: {
+                name: row.name || "未命名牌卡",
+                angel: row.angel || "未指定天使",
+                subtitle: row.subtitle || "",
+                keywords: row.keywords || "",
+                keywordList,
+                category: row.category || "未分類",
+                message: row.message || "",
+                detail: row.detail || "",
+                guidance: row.guidance || "",
+                affirmation: row.affirmation || ""
+              },
+              en: {
+                name: row.name_en || row.name || "Untitled Card",
+                angel: row.angel_en || row.angel || "Unspecified Angel",
+                subtitle: row.subtitle_en || row.subtitle || "",
+                keywords: row.keywords_en || row.keywords || "",
+                keywordList: keywordListEn.length > 0 ? keywordListEn : keywordList,
+                category: row.category_en || row.category || "Uncategorized",
+                message: row.message_en || row.message || "",
+                detail: row.detail_en || row.detail || "",
+                guidance: row.guidance_en || row.guidance || "",
+                affirmation: row.affirmation_en || row.affirmation || ""
+              }
+            },
             sort_order: Number.isFinite(sortOrder) ? sortOrder : index + 1
           };
         })
@@ -1055,6 +1182,10 @@ const html = String.raw`<!doctype html>
       return LEGACY_CARD_ALIASES[id] || id;
     }
 
+    function getCardText(card, language = state.language) {
+      return card.translations?.[language] || card.translations?.zh || card;
+    }
+
     function uniqueCategories(cards) {
       return [...new Set(cards.map((card) => card.category).filter(Boolean))]
         .sort((a, b) => a.localeCompare(b, "zh-Hant"));
@@ -1065,28 +1196,43 @@ const html = String.raw`<!doctype html>
       state.filtered = state.cards.filter((card) => {
         if (state.selectedCategories.size > 0 && !state.selectedCategories.has(card.category)) return false;
         if (!query) return true;
+        const localized = getCardText(card);
+        const fallback = getCardText(card, state.language === "zh" ? "en" : "zh");
         return [
-          card.name,
-          card.angel,
-          card.subtitle,
-          card.keywords,
-          card.category,
-          card.message,
-          card.detail,
-          card.guidance,
-          card.affirmation
+          localized.name,
+          localized.angel,
+          localized.subtitle,
+          localized.keywords,
+          localized.category,
+          localized.message,
+          localized.detail,
+          localized.guidance,
+          localized.affirmation,
+          fallback.name,
+          fallback.angel,
+          fallback.subtitle,
+          fallback.keywords,
+          fallback.category,
+          fallback.message,
+          fallback.detail,
+          fallback.guidance,
+          fallback.affirmation
         ].join(" ").toLocaleLowerCase().includes(query);
       });
       renderCards();
     }
 
     function updateCategoryButtonText() {
+      const labels = UI_TEXT[state.language];
       if (state.selectedCategories.size === 0) {
-        els.categoryButtonText.textContent = "全部分類";
+        els.categoryButtonText.textContent = labels.allCategories;
         return;
       }
 
-      const selected = [...state.selectedCategories];
+      const selected = [...state.selectedCategories].map((category) => {
+        const sample = state.cards.find((card) => card.category === category);
+        return sample ? getCardText(sample).category : category;
+      });
       els.categoryButtonText.textContent = selected.length <= 2
         ? selected.join("、")
         : selected.slice(0, 2).join("、") + " +" + (selected.length - 2);
@@ -1103,10 +1249,13 @@ const html = String.raw`<!doctype html>
     function renderCategories() {
       els.categoryMenu.innerHTML = "";
       for (const category of uniqueCategories(state.cards)) {
+        const sample = state.cards.find((card) => card.category === category);
+        const label = sample ? getCardText(sample).category : category;
         const option = document.createElement("label");
         option.className = "multi-option";
-        option.innerHTML = '<input type="checkbox" value="' + escapeHtml(category) + '"><span>' + escapeHtml(category) + '</span>';
+        option.innerHTML = '<input type="checkbox" value="' + escapeHtml(category) + '"><span>' + escapeHtml(label) + '</span>';
         const checkbox = option.querySelector("input");
+        checkbox.checked = state.selectedCategories.has(category);
         checkbox.addEventListener("change", () => {
           if (checkbox.checked) {
             state.selectedCategories.add(category);
@@ -1121,29 +1270,66 @@ const html = String.raw`<!doctype html>
       updateCategoryButtonText();
     }
 
+    function renderStaticText() {
+      const labels = UI_TEXT[state.language];
+      document.documentElement.lang = labels.htmlLang;
+      document.title = labels.documentTitle;
+      els.siteTitle.textContent = labels.siteTitle;
+      els.siteSubtitle.textContent = labels.siteSubtitle;
+      els.heroSection.setAttribute("aria-label", labels.heroLabel);
+      els.heroEyebrow.textContent = labels.heroEyebrow;
+      els.heroTitle.textContent = labels.heroTitle;
+      els.heroText.textContent = labels.heroText;
+      els.toolbarSection.setAttribute("aria-label", labels.toolbarLabel);
+      els.searchLabel.textContent = labels.search;
+      els.searchInput.placeholder = labels.searchPlaceholder;
+      els.categoryLabel.textContent = labels.category;
+      els.allCardsTitle.textContent = labels.allCards;
+      els.drawButton.textContent = labels.draw;
+      els.modalDrawButton.textContent = labels.drawAgain;
+      els.closeButton.setAttribute("aria-label", labels.close);
+      els.languageButtons.forEach((button) => {
+        const isActive = button.dataset.language === state.language;
+        button.classList.toggle("active", isActive);
+        button.setAttribute("aria-pressed", String(isActive));
+      });
+    }
+
+    function setLanguage(language) {
+      if (!UI_TEXT[language] || state.language === language) return;
+      state.language = language;
+      localStorage.setItem("angelCardsLanguage", language);
+      renderStaticText();
+      renderCategories();
+      filterCards();
+      if (state.selected) renderModal(state.selected);
+    }
+
     function renderCards() {
+      const labels = UI_TEXT[state.language];
       els.cardGrid.innerHTML = "";
-      els.resultCount.textContent = state.filtered.length + " 張";
+      els.resultCount.textContent = state.filtered.length + labels.countSuffix;
 
       if (state.filtered.length === 0) {
-        els.cardGrid.innerHTML = '<div class="empty">找不到符合條件的卡牌。</div>';
+        els.cardGrid.innerHTML = '<div class="empty">' + escapeHtml(labels.empty) + '</div>';
         return;
       }
 
       for (const card of state.filtered) {
+        const text = getCardText(card);
         const button = document.createElement("button");
         button.className = "card";
         button.type = "button";
-        const cardMeta = card.angel + " · " + card.category;
-        button.setAttribute("aria-label", card.name + "，" + cardMeta);
+        const cardMeta = text.angel + " · " + text.category;
+        button.setAttribute("aria-label", text.name + "，" + cardMeta);
         button.innerHTML = [
           '<div class="card-art">',
-          '<img src="' + escapeHtml(card.image) + '" alt="' + escapeHtml(card.name) + '" loading="lazy">',
+          '<img src="' + escapeHtml(card.image) + '" alt="' + escapeHtml(text.name) + '" loading="lazy">',
           '<span class="card-image-meta">' + escapeHtml(cardMeta) + '</span>',
           '</div>',
           '<div class="card-body">',
-          '<h3 class="card-title">' + escapeHtml(card.name) + '</h3>',
-          '<div class="tags">' + card.keywordList.slice(0, 3).map((keyword) => '<span class="tag">' + escapeHtml(keyword) + '</span>').join("") + '</div>',
+          '<h3 class="card-title">' + escapeHtml(text.name) + '</h3>',
+          '<div class="tags">' + text.keywordList.slice(0, 3).map((keyword) => '<span class="tag">' + escapeHtml(keyword) + '</span>').join("") + '</div>',
           '</div>'
         ].join("");
         button.querySelector("img").addEventListener("error", (event) => {
@@ -1155,18 +1341,20 @@ const html = String.raw`<!doctype html>
     }
 
     function renderModal(card) {
-      els.modalKicker.textContent = card.angel + " · " + card.category;
-      els.modalTitle.textContent = card.name;
-      els.modalSubtitle.textContent = card.subtitle;
-      els.modalImage.src = card.image || PLACEHOLDER_IMAGE;
-      els.modalImage.alt = card.name;
-      els.modalImageMeta.textContent = card.angel + " · " + card.category;
+      const labels = UI_TEXT[state.language];
+      const text = getCardText(card);
+      els.modalKicker.textContent = text.angel + " · " + text.category;
+      els.modalTitle.textContent = text.name;
+      els.modalSubtitle.textContent = text.subtitle;
+      els.modalImage.src = card.heroImage || card.image || PLACEHOLDER_IMAGE;
+      els.modalImage.alt = text.name;
+      els.modalImageMeta.textContent = text.angel + " · " + text.category;
       els.modalBody.innerHTML = [
-        '<div class="tags">' + card.keywordList.map((keyword) => '<span class="tag">' + escapeHtml(keyword) + '</span>').join("") + '</div>',
-        '<section class="section"><h3>主要訊息</h3><p>' + escapeHtml(card.message) + '</p></section>',
-        '<section class="section"><h3>詳細解釋</h3><p>' + escapeHtml(card.detail) + '</p></section>',
-        '<section class="section"><h3>今日指引</h3><p>' + escapeHtml(card.guidance) + '</p></section>',
-        '<p class="affirmation">' + escapeHtml(card.affirmation) + '</p>'
+        '<div class="tags">' + text.keywordList.map((keyword) => '<span class="tag">' + escapeHtml(keyword) + '</span>').join("") + '</div>',
+        '<section class="section"><h3>' + escapeHtml(labels.sections.message) + '</h3><p>' + escapeHtml(text.message) + '</p></section>',
+        '<section class="section"><h3>' + escapeHtml(labels.sections.detail) + '</h3><p>' + escapeHtml(text.detail) + '</p></section>',
+        '<section class="section"><h3>' + escapeHtml(labels.sections.guidance) + '</h3><p>' + escapeHtml(text.guidance) + '</p></section>',
+        '<p class="affirmation">' + escapeHtml(text.affirmation) + '</p>'
       ].join("");
       els.modalImage.onerror = () => {
         els.modalImage.src = PLACEHOLDER_IMAGE;
@@ -1212,6 +1400,7 @@ const html = String.raw`<!doctype html>
       syncStickyOffset();
       state.cards = normalizeCards(parseCsv(RAW_CSV));
       state.filtered = state.cards;
+      renderStaticText();
       renderCategories();
       renderCards();
 
@@ -1221,6 +1410,9 @@ const html = String.raw`<!doctype html>
     }
 
     window.addEventListener("resize", syncStickyOffset);
+    els.languageButtons.forEach((button) => {
+      button.addEventListener("click", () => setLanguage(button.dataset.language));
+    });
     els.searchInput.addEventListener("input", filterCards);
     els.categoryButton.addEventListener("click", () => toggleCategoryMenu());
     els.drawButton.addEventListener("click", drawCard);
