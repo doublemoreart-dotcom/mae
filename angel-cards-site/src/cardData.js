@@ -2,6 +2,7 @@ import localSampleCsv from "./localCardsCsv.js";
 
 export const GOOGLE_SHEET_CSV_URL = "";
 export const PLACEHOLDER_IMAGE = "assets/placeholder-card.svg";
+export const DEFAULT_HERO_IMAGE = PLACEHOLDER_IMAGE;
 
 export const legacyCardAliases = {
   "ariel-abundance": "prosperity",
@@ -82,6 +83,10 @@ export function normalizeCards(rows) {
         .split(",")
         .map((keyword) => keyword.trim())
         .filter(Boolean);
+      const keywordsEn = String(row.keywords_en || row.keywords || "")
+        .split(",")
+        .map((keyword) => keyword.trim())
+        .filter(Boolean);
       const sortOrder = Number.parseFloat(row.sort_order);
 
       return {
@@ -97,6 +102,33 @@ export function normalizeCards(rows) {
         guidance: row.guidance || "",
         affirmation: row.affirmation || "",
         image: row.image || PLACEHOLDER_IMAGE,
+        heroImage: row.hero_image || row.image || DEFAULT_HERO_IMAGE,
+        translations: {
+          zh: {
+            name: row.name || "未命名牌卡",
+            angel: row.angel || "未指定天使",
+            subtitle: row.subtitle || "",
+            keywords: row.keywords || "",
+            keywordList: keywords,
+            category: row.category || "未分類",
+            message: row.message || "",
+            detail: row.detail || "",
+            guidance: row.guidance || "",
+            affirmation: row.affirmation || ""
+          },
+          en: {
+            name: row.name_en || row.name || "Untitled Card",
+            angel: row.angel_en || row.angel || "Unspecified Angel",
+            subtitle: row.subtitle_en || row.subtitle || "",
+            keywords: row.keywords_en || row.keywords || "",
+            keywordList: keywordsEn.length > 0 ? keywordsEn : keywords,
+            category: row.category_en || row.category || "Uncategorized",
+            message: row.message_en || row.message || "",
+            detail: row.detail_en || row.detail || "",
+            guidance: row.guidance_en || row.guidance || "",
+            affirmation: row.affirmation_en || row.affirmation || ""
+          }
+        },
         sort_order: Number.isFinite(sortOrder) ? sortOrder : index + 1,
         is_active: true
       };
@@ -104,7 +136,11 @@ export function normalizeCards(rows) {
     .sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name, "zh-Hant"));
 }
 
-export function filterCards(cards, query, category) {
+export function getCardText(card, language = "zh") {
+  return card.translations?.[language] || card.translations?.zh || card;
+}
+
+export function filterCards(cards, query, category, language = "zh") {
   const normalizedQuery = String(query || "").trim().toLocaleLowerCase();
   const selectedCategory = category || "all";
 
@@ -118,16 +154,27 @@ export function filterCards(cards, query, category) {
       return true;
     }
 
+    const localized = getCardText(card, language);
+    const fallback = getCardText(card, language === "zh" ? "en" : "zh");
     const haystack = [
-      card.name,
-      card.angel,
-      card.subtitle,
-      card.keywords,
-      card.category,
-      card.message,
-      card.detail,
-      card.guidance,
-      card.affirmation
+      localized.name,
+      localized.angel,
+      localized.subtitle,
+      localized.keywords,
+      localized.category,
+      localized.message,
+      localized.detail,
+      localized.guidance,
+      localized.affirmation,
+      fallback.name,
+      fallback.angel,
+      fallback.subtitle,
+      fallback.keywords,
+      fallback.category,
+      fallback.message,
+      fallback.detail,
+      fallback.guidance,
+      fallback.affirmation
     ].join(" ").toLocaleLowerCase();
 
     return haystack.includes(normalizedQuery);
