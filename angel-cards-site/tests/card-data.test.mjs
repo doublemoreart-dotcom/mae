@@ -213,6 +213,8 @@ test("standalone HTML is a pure local page with embedded card data", async () =>
   const indexHtml = await readFile(new URL("../index.html", import.meta.url), "utf8");
 
   assert.match(html, /<title>天使牌卡庫｜純本機版<\/title>/);
+  assert.equal(html.includes("document.title = labels.documentTitle"), true);
+  assert.equal(html.includes('documentTitle: "Angel Card Library | Local Edition"'), true);
   assert.equal(indexHtml, html);
   assert.equal(html.includes('type="module"'), false);
   assert.equal(html.includes("http://127.0.0.1"), false);

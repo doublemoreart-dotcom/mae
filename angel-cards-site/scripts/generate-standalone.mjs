@@ -954,6 +954,7 @@ const html = String.raw`<!doctype html>
     const UI_TEXT = {
       zh: {
         htmlLang: "zh-Hant",
+        documentTitle: "天使牌卡庫｜純本機版",
         siteTitle: "天使牌卡庫",
         siteSubtitle: "Oatmeal-inspired local oracle library.",
         heroLabel: "天使牌卡庫介紹",
@@ -979,6 +980,7 @@ const html = String.raw`<!doctype html>
       },
       en: {
         htmlLang: "en",
+        documentTitle: "Angel Card Library | Local Edition",
         siteTitle: "Angel Card Library",
         siteSubtitle: "Oatmeal-inspired local oracle library.",
         heroLabel: "Angel card library introduction",
@@ -1271,6 +1273,7 @@ const html = String.raw`<!doctype html>
     function renderStaticText() {
       const labels = UI_TEXT[state.language];
       document.documentElement.lang = labels.htmlLang;
+      document.title = labels.documentTitle;
       els.siteTitle.textContent = labels.siteTitle;
       els.siteSubtitle.textContent = labels.siteSubtitle;
       els.heroSection.setAttribute("aria-label", labels.heroLabel);
